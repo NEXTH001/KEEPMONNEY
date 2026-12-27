@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- iOS Web App / PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="บันทึกยอดลูกค้า">
+    <meta name="theme-color" content="#020617">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="satoru-gojo-blue-3840x2160-16951.jpeg">
+    <title>ระบบบันทึกข้อมูลลูกค้าและยอดสะสม</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt สำหรับภาษาไทยที่อ่านง่ายและทันสมัย -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* JJK Gojo Satoru - Limitless Blue Theme */
+        body {
+            background-image: linear-gradient(to bottom right, rgba(2, 6, 23, 0.72), rgba(15, 23, 42, 0.65)), url('satoru-gojo-blue-3840x2160-16951.jpeg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            background-color: #020617;
+        }
+        /* Glassmorphism Cards */
+        .jjk-glass {
+            background: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 8px 32px 0 rgba(2, 6, 23, 0.55);
+        }
+        .jjk-glow {
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+        }
+        .jjk-text-glow {
+            text-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.8);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.45);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.8);
+        }
+        /* Animation for modal and cards */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-100 font-sans min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="jjk-glass sticky top-0 z-30 border-b border-sky-400/20">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center jjk-glow border border-sky-300/40">
+                    <i class="fa-solid fa-infinity text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-white leading-tight jjk-text-glow">ระบบบันทึกข้อมูลลูกค้า</h1>
+                    <p class="text-xs text-sky-300/90">Jujutsu Kaisen • Limitless Blue Edition</p>
+                </div>
+            </div>
+            <div class="text-right hidden sm:block">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                    บันทึกอัตโนมัติในเครื่อง
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- Summary Dashboard Cards (ข้อ 3: เช็คยอดสะสมรวม) -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Total Customers -->
+            <div class="jjk-glass rounded-2xl p-5 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-300 border border-sky-400/30 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-user-group"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-sky-200/80 uppercase tracking-wider">ลูกค้าทั้งหมด</p>
+                    <p class="text-2xl font-bold text-white mt-0.5"><span id="stat-total-customers">0</span> <span class="text-sm font-normal text-slate-300">คน</span></p>
+                    <p class="text-xs text-cyan-300 font-medium mt-0.5">
+                        <i class="fa-solid fa-repeat mr-1"></i>กลับมาซ้ำ <span id="stat-returning-customers">0</span> คน
+                    </p>
+                </div>
+            </div>
+
+            <!-- Total Accumulated Amount -->
+            <div class="bg-gradient-to-br from-sky-600/85 via-blue-700/85 to-indigo-800/85 backdrop-blur-md border border-sky-300/40 rounded-2xl p-5 text-white jjk-glow flex items-center gap-4 sm:col-span-2">
+                <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-coins text-sky-200"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-sky-100 uppercase tracking-wider">ยอดเงินสะสมรวมทั้งหมด</p>
+                    <p class="text-2xl sm:text-3xl font-bold mt-0.5 jjk-text-glow">฿<span id="stat-total-amount">0.00</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Action Forms Grid (ข้อ 1 และ ข้อ 2) -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- Card 1: เพิ่มรายชื่อลูกค้าใหม่ (ปุ่มเดียวจบ) -->
+            <div class="jjk-glass rounded-2xl p-5 sm:p-6">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 flex items-center justify-center">
+                        <i class="fa-solid fa-user-plus"></i>
+                    </div>
+                    <h2 class="text-base font-bold text-white">1. เพิ่มรายชื่อลูกค้า</h2>
+                </div>
+                <form id="form-add-customer" class="space-y-3">
+                    <div>
+                        <label for="customer-name" class="block text-sm font-medium text-sky-100 mb-1.5">ชื่อ-นามสกุล หรือ ชื่อเล่น</label>
+                        <input type="text" id="customer-name" required placeholder="เช่น คุณสมชาย ใจดี" 
+                            class="w-full px-4 py-3 rounded-xl border border-sky-400/30 focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-400 transition text-sm bg-slate-900/70 text-white placeholder-slate-400">
+                    </div>
+                    <button type="submit" 
+                        class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 active:scale-[0.98] text-white font-semibold text-sm jjk-glow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-circle"></i>
+                        บันทึกรายชื่อผู้ใช้งาน
+                    </button>
+                </form>
+            </div>
+
+            <!-- Card 2: บันทึกจำนวนเงิน -->
+            <div class="jjk-glass rounded-2xl p-5 sm:p-6">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 flex items-center justify-center">
+                        <i class="fa-solid fa-money-bill-wave"></i>
+                    </div>
+                    <h2 class="text-base font-bold text-white">2. บันทึกจำนวนเงิน</h2>
+                </div>
+                <!-- กล่องอัปโหลดสลิปเพื่ออ่านและบันทึกข้อมูลอัตโนมัติด้วย AI -->
+                <div class="mb-4 p-3.5 rounded-2xl bg-sky-500/10 border border-sky-400/30">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-sky-500 text-white flex items-center justify-center text-xs shadow-sm">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </span>
+                            <div>
+                                <p class="text-xs font-bold text-sky-200">แนบสลิปบันทึกอัตโนมัติ (AI)</p>
+                                <p class="text-[11px] text-sky-300/80">อ่านชื่อ จำนวนเงิน และเวลา แล้วบันทึกให้ทันที</p>
+                            </div>
+                        </div>
+                        <span id="ai-scan-status" class="hidden inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-200 bg-slate-900/90 px-2.5 py-1 rounded-full border border-sky-400/40">
+                            <i class="fa-solid fa-spinner fa-spin"></i> กำลังอ่านสลิป...
+                        </span>
+                    </div>
+                    <label for="auto-slip-input" class="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-slate-900/60 hover:bg-sky-500/20 border border-dashed border-sky-400/50 text-sky-200 text-xs font-semibold cursor-pointer transition active:scale-[0.98]">
+                        <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
+                        เลือกรูปสลิปเพื่อบันทึก Auto ทันที
+                        <input type="file" id="auto-slip-input" accept="image/*" class="hidden">
+                    </label>
+                </div>
+                <form id="form-add-transaction" class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="select-customer" class="block text-sm font-medium text-sky-100 mb-1.5">เลือกลูกค้า</label>
+                            <select id="select-customer" required 
+                                class="w-full px-3 py-3 rounded-xl border border-sky-400/30 focus:outline-none focus:ring-2 focus:ring-cyan-400/40 focus:border-cyan-400 transition text-sm bg-slate-900/80 text-white">
+                                <option value="">-- เลือกรายชื่อ --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="amount-input" class="block text-sm font-medium text-sky-100 mb-1.5">จำนวนเงิน (บาท)</label>
+                            <input type="number" id="amount-input" step="0.01" min="0.01" required placeholder="0.00" 
+                                class="w-full px-4 py-3 rounded-xl border border-sky-400/30 focus:outline-none focus:ring-2 focus:ring-cyan-400/40 focus:border-cyan-400 transition text-sm bg-slate-900/70 text-white placeholder-slate-400">
+                        </div>
+                    </div>
+                    <!-- เพิ่มช่องระบุวัน/เวลาสลิป และแนบรูปสลิป -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="tx-datetime" class="block text-xs font-medium text-sky-200/80 mb-1">วัน-เวลาในสลิป (ไม่บังคับ)</label>
+                            <input type="datetime-local" id="tx-datetime" 
+                                class="w-full px-3 py-2.5 rounded-xl border border-sky-400/30 focus:outline-none focus:ring-2 focus:ring-cyan-400/40 focus:border-cyan-400 transition text-xs bg-slate-900/70 text-white [color-scheme:dark]">
+                        </div>
+                        <div>
+                            <label for="slip-input" class="block text-xs font-medium text-sky-200/80 mb-1">แนบรูปสลิปโอนเงิน (ถ้ามี)</label>
+                            <input type="file" id="slip-input" accept="image/*" 
+                                class="w-full text-xs text-slate-300 file:mr-2.5 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-500/20 file:text-sky-200 hover:file:bg-sky-500/30 border border-sky-400/30 rounded-xl bg-slate-900/70 p-1 cursor-pointer">
+                        </div>
+                    </div>
+                    <!-- ตัวอย่างรูปสลิปก่อนกดบันทึก -->
+                    <div id="slip-preview-container" class="hidden items-center justify-between gap-3 p-2.5 rounded-xl bg-sky-500/15 border border-sky-400/30">
+                        <div class="flex items-center gap-2.5">
+                            <img id="slip-preview-img" src="" alt="ตัวอย่างสลิป" class="w-10 h-10 object-cover rounded-lg border border-sky-400/40">
+                            <span class="text-xs font-medium text-sky-200">แนบรูปสลิปแล้ว</span>
+                        </div>
+                        <button type="button" onclick="clearSlipInput()" class="text-xs text-rose-300 hover:text-rose-200 font-medium px-2 py-1 rounded-lg hover:bg-rose-500/20 transition">
+                            <i class="fa-solid fa-xmark"></i> ลบรูป
+                        </button>
+                    </div>
+                    <button type="submit" 
+                        class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 active:scale-[0.98] text-white font-semibold text-sm jjk-glow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        บันทึกจำนวนเงิน
+                    </button>
+                </form>
+            </div>
+
+        </section>
+
+        <!-- Customer List & Accumulated Balance Section (ข้อ 3 และ ข้อ 4) -->
+        <section class="jjk-glass rounded-2xl overflow-hidden">
+            <div class="p-5 border-b border-sky-400/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 flex items-center justify-center">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-white">รายชื่อและยอดสะสมลูกค้า</h2>
+                        <p class="text-xs text-sky-200/70">กด "ดู/แก้ไขรายการ" เพื่อแก้ไขตัวเลขที่กรอกผิดได้</p>
+                    </div>
+                </div>
+                <!-- Search Box -->
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-300/70 text-sm"></i>
+                    <input type="text" id="search-input" placeholder="ค้นหาชื่อลูกค้า..." 
+                        class="w-full pl-9 pr-4 py-2 rounded-xl border border-sky-400/30 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-400 bg-slate-900/70 text-white placeholder-slate-400">
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900/60 text-sky-200/80 text-xs uppercase tracking-wider border-b border-sky-400/20">
+                            <th class="py-3.5 px-5 font-semibold">ชื่อลูกค้า</th>
+                            <th class="py-3.5 px-5 font-semibold text-center">จำนวนครั้ง</th>
+                            <th class="py-3.5 px-5 font-semibold text-right">ยอดสะสมรวม</th>
+                            <th class="py-3.5 px-5 font-semibold text-right">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customer-table-body" class="divide-y divide-sky-400/15 text-sm">
+                        <!-- Dynamic rows will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden py-12 px-4 text-center">
+                <div class="w-16 h-16 rounded-full bg-slate-800/80 text-sky-300/60 border border-sky-400/20 flex items-center justify-center text-2xl mx-auto mb-3">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <p class="text-slate-200 font-medium">ยังไม่มีรายชื่อลูกค้า</p>
+                <p class="text-slate-400 text-xs mt-1">เริ่มต้นด้วยการเพิ่มรายชื่อลูกค้าด้านบนได้เลยครับ</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-xs text-sky-200/60">
+        ข้อมูลทั้งหมดถูกจัดเก็บไว้ในเบราว์เซอร์ของคุณอย่างปลอดภัย (LocalStorage)
+    </footer>
+
+    <!-- Modal: ดูประวัติและแก้ไขข้อมูลลูกค้า/ยอดเงิน (ข้อ 4) -->
+    <div id="history-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="jjk-glass rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl animate-fade-in overflow-hidden border border-sky-400/40">
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-sky-400/20 flex items-center justify-between bg-slate-900/60">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <span id="modal-customer-name">ชื่อลูกค้า</span>
+                        <button onclick="openEditNamePrompt()" class="text-xs font-normal text-sky-300 hover:text-sky-200 bg-sky-500/20 px-2 py-1 rounded-lg transition border border-sky-400/30" title="แก้ไขชื่อลูกค้า">
+                            <i class="fa-solid fa-pen"></i> แก้ชื่อ
+                        </button>
+                    </h3>
+                    <p class="text-xs text-slate-300 mt-0.5">ยอดสะสมปัจจุบัน: <strong class="text-cyan-300 text-sm">฿<span id="modal-customer-total">0.00</span></strong></p>
+                </div>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body: Edit Name Area (Hidden by default) -->
+            <div id="edit-name-box" class="hidden px-5 py-3 bg-sky-500/15 border-b border-sky-400/20">
+                <div class="flex gap-2">
+                    <input type="text" id="edit-name-input" class="flex-1 px-3 py-1.5 rounded-lg border border-sky-400/40 bg-slate-900/80 text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                    <button onclick="saveCustomerName()" class="px-3 py-1.5 rounded-lg bg-sky-500 text-white text-xs font-medium hover:bg-sky-400">บันทึก</button>
+                    <button onclick="cancelEditName()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-medium border border-slate-600 hover:bg-slate-700">ยกเลิก</button>
+                </div>
+            </div>
+
+            <!-- Modal Body: Transaction List -->
+            <div class="p-5 overflow-y-auto flex-1 space-y-2.5" id="modal-transactions-list">
+                <!-- Dynamic transaction items -->
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 border-t border-sky-400/20 bg-slate-900/60 flex justify-between items-center">
+                <button onclick="deleteCurrentCustomer()" class="text-xs font-medium text-rose-300 hover:text-rose-200 hover:bg-rose-500/20 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-regular fa-trash-can"></i> ลบลูกค้ารายนี้
+                </button>
+                <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal (แทนการใช้ confirm() ของเบราว์เซอร์) -->
+    <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="jjk-glass rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-fade-in text-center border border-rose-400/30">
+            <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30 flex items-center justify-center text-xl mx-auto mb-3">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h4 class="text-base font-bold text-white" id="confirm-title">ยืนยันการลบข้อมูล?</h4>
+            <p class="text-xs text-slate-300 mt-1" id="confirm-message">ข้อมูลที่ลบไปแล้วจะไม่สามารถกู้คืนได้</p>
+            <div class="flex gap-2 mt-5">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">ยกเลิก</button>
+                <button id="confirm-yes-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: ดูรูปสลิปโอนเงินขนาดเต็ม -->
+    <div id="slip-viewer-modal" class="fixed inset-0 z-[65] hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm" onclick="closeSlipViewer()">
+        <div class="relative max-w-md w-full jjk-glass rounded-2xl overflow-hidden shadow-2xl animate-fade-in border border-sky-400/40" onclick="event.stopPropagation()">
+            <div class="p-3.5 border-b border-sky-400/20 flex items-center justify-between bg-slate-900/80">
+                <span class="text-sm font-bold text-white"><i class="fa-regular fa-image text-cyan-300 mr-1.5"></i>หลักฐานสลิปโอนเงิน</span>
+                <button onclick="closeSlipViewer()" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 bg-slate-950/90 flex items-center justify-center max-h-[75vh] overflow-auto">
+                <img id="slip-viewer-img" src="" alt="สลิปโอนเงิน" class="max-w-full max-h-[68vh] rounded-lg object-contain">
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Application Logic -->
+    <script>
+        // --- State & Storage ---
+        const STORAGE_KEY = 'customer_tracker_data_v1';
+        let customers = [];
+        let activeCustomerId = null;
+        let editingTxId = null;
+        let confirmCallback = null;
+        let pendingSlipDataUrl = null;
+        // Load data from localStorage
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    customers = JSON.parse(raw);
+                } else {
+                    // ข้อมูลตัวอย่างเริ่มต้น เพื่อให้เห็นภาพการใช้งานทันที
+                    customers = [
+                        {
+                            id: 'c_demo_1',
+                            name: 'คุณสมชาย ใจดี',
+                            transactions: [
+                                { id: 't_1', amount: 500, date: new Date().toISOString() },
+                                { id: 't_2', amount: 1200, date: new Date().toISOString() }
+                            ]
+                        },
+                        {
+                            id: 'c_demo_2',
+                            name: 'คุณสมหญิง รักงาน',
+                            transactions: [
+                                { id: 't_3', amount: 850, date: new Date().toISOString() }
+                            ]
+                        }
+                    ];
+                    saveData();
+                }
+            } catch (e) {
+                console.error('Error loading data:', e);
+                customers = [];
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
+            } catch (e) {
+                console.error('Error saving data:', e);
+                showToast('ไม่สามารถบันทึกข้อมูลลงเครื่องได้', 'error');
+            }
+        }
+
+        // --- Helper Functions ---
+        function formatMoney(num) {
+            return Number(num || 0).toLocaleString('th-TH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatDate(isoString) {
+            const d = new Date(isoString);
+            return d.toLocaleDateString('th-TH', {
+                day: '2-digit',
+                month: 'short',
+                year: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function getCustomerTotal(customer) {
+            return (customer.transactions || []).reduce((sum, tx) => sum + Number(tx.amount), 0);
+        }
+
+        function generateId(prefix = 'id') {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+        }
+
+        // แปลง ISO String ให้เป็นค่าสำหรับ input[type="datetime-local"]
+        function toDateTimeLocalValue(isoString) {
+            const d = isoString ? new Date(isoString) : new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        // ย่อขนาดรูปสลิปอัตโนมัติเพื่อให้เก็บใน LocalStorage ได้อย่างรวดเร็วและไม่เต็มง่าย
+        function compressImage(file, maxWidth = 800, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function clearSlipInput() {
+            pendingSlipDataUrl = null;
+            const slipInput = document.getElementById('slip-input');
+            if (slipInput) slipInput.value = '';
+            const preview = document.getElementById('slip-preview-container');
+            if (preview) {
+                preview.classList.add('hidden');
+                preview.classList.remove('flex');
+            }
+        }
+
+        // ฟังก์ชันแจ้งเตือน (Toast)
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : (type === 'info' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-white');
+            const icon = type === 'error'
+                ? 'fa-circle-exclamation'
+                : (type === 'info' ? 'fa-circle-info' : 'fa-circle-check');
+
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 animate-fade-in pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ฟังก์ชันอัปเดตหน้าจอทั้งหมด
+        function renderAll() {
+            renderStats();
+            renderSelectOptions();
+            renderTable();
+            if (activeCustomerId) {
+                renderModalTransactions();
+            }
+        }
+
+        function renderStats() {
+            const totalCustomers = customers.length;
+            const returningCustomers = customers.filter(c => (c.transactions || []).length >= 2).length;
+            const totalAmount = customers.reduce((sum, c) => sum + getCustomerTotal(c), 0);
+            
+            document.getElementById('stat-total-customers').textContent = totalCustomers.toLocaleString('th-TH');
+            document.getElementById('stat-returning-customers').textContent = returningCustomers.toLocaleString('th-TH');
+            document.getElementById('stat-total-amount').textContent = formatMoney(totalAmount);
+        }
+
+        function renderSelectOptions() {
+            const select = document.getElementById('select-customer');
+            const currentVal = select.value;
+            
+            select.innerHTML = '<option value="">-- เลือกรายชื่อ --</option>';
+            customers.forEach(c => {
+                const option = document.createElement('option');
+                option.value = c.id;
+                option.textContent = c.name;
+                select.appendChild(option);
+            });
+
+            if (customers.some(c => c.id === currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('customer-table-body');
+            const emptyState = document.getElementById('empty-state');
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+
+            const filtered = customers.filter(c => c.name.toLowerCase().includes(searchQuery));
+
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(customer => {
+                const total = getCustomerTotal(customer);
+                const count = customer.transactions.length;
+                const isReturning = count >= 2;
+                const lastTxDate = count > 0 ? formatDate(customer.transactions[0].date) : 'ยังไม่เคยมียอด';
+
+                const statusBadge = isReturning
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30"><i class="fa-solid fa-repeat"></i> กลับมาซ้ำ</span>`
+                    : (count === 1
+                        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-sky-500/20 text-sky-300 border border-sky-400/30">ลูกค้าใหม่</span>`
+                        : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-400">รอทำรายการ</span>`);
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-sky-500/10 transition group';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-5 font-medium text-white">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
+                                ${customer.name.charAt(0)}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="truncate max-w-[140px] sm:max-w-xs">${escapeHtml(customer.name)}</span>
+                                    ${statusBadge}
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">
+                                    <i class="fa-regular fa-clock mr-1"></i>ล่าสุด: ${lastTxDate}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-5 text-center">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${isReturning ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-300'}">
+                            ${count} ครั้ง
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-5 text-right font-bold text-cyan-300 jjk-text-glow">
+                        ฿${formatMoney(total)}
+                    </td>
+                    <td class="py-3.5 px-5 text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="openCustomerModal('${customer.id}')" 
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 text-xs font-semibold transition whitespace-nowrap">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                <span>ดู/แก้ไข</span>
+                            </button>
+                            <button onclick="confirmDeleteCustomerById('${customer.id}')" 
+                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 text-rose-300 text-xs transition shrink-0" title="ลบลูกค้ารายนี้">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // --- Form Handlers ---
+        document.getElementById('form-add-customer').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const input = document.getElementById('customer-name');
+            const name = input.value.trim();
+            if (!name) return;
+
+            const newCustomer = {
+                id: generateId('c'),
+                name: name,
+                transactions: []
+            };
+            customers.unshift(newCustomer);
+            saveData();
+            
+            input.value = '';
+            renderAll();
+            
+            // เลือกลูกค้าที่เพิ่งเพิ่มให้โดยอัตโนมัติในช่องบันทึกเงิน เพื่อความรวดเร็ว
+            document.getElementById('select-customer').value = newCustomer.id;
+            showToast(`บันทึกรายชื่อ "${name}" เรียบร้อยแล้ว`);
+        });
+
+        document.getElementById('form-add-transaction').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const customerId = document.getElementById('select-customer').value;
+            const amountInput = document.getElementById('amount-input');
+            const datetimeInput = document.getElementById('tx-datetime');
+            const amount = parseFloat(amountInput.value);
+
+            if (!customerId) {
+                showToast('กรุณาเลือกรายชื่อลูกค้าก่อนครับ', 'error');
+                return;
+            }
+            if (isNaN(amount) || amount <= 0) {
+                showToast('กรุณากรอกจำนวนเงินที่ถูกต้อง', 'error');
+                return;
+            }
+
+            const customer = customers.find(c => c.id === customerId);
+            if (!customer) return;
+
+            const txDate = datetimeInput.value ? new Date(datetimeInput.value).toISOString() : new Date().toISOString();
+
+            customer.transactions.unshift({
+                id: generateId('tx'),
+                amount: amount,
+                date: txDate,
+                slip: pendingSlipDataUrl || null
+            });
+
+            saveData();
+            amountInput.value = '';
+            datetimeInput.value = toDateTimeLocalValue();
+            clearSlipInput();
+            renderAll();
+            showToast(`บันทึกยอด ฿${formatMoney(amount)} ให้ "${customer.name}" แล้ว`);
+        });
+
+        // จัดการเมื่อมีการเลือกไฟล์รูปสลิป
+        document.getElementById('slip-input').addEventListener('change', async function(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) {
+                clearSlipInput();
+                return;
+            }
+            try {
+                pendingSlipDataUrl = await compressImage(file);
+                document.getElementById('slip-preview-img').src = pendingSlipDataUrl;
+                const preview = document.getElementById('slip-preview-container');
+                preview.classList.remove('hidden');
+                preview.classList.add('flex');
+                showToast('แนบรูปสลิปเรียบร้อยแล้ว', 'info');
+            } catch (err) {
+                console.error(err);
+                showToast('ไม่สามารถอ่านไฟล์รูปภาพได้', 'error');
+                clearSlipInput();
+            }
+        });
+
+        // ฟังก์ชันอ่านสลิปโอนเงินและบันทึกข้อมูลอัตโนมัติด้วย Gemini API
+        async function readSlipWithAI(base64DataUrl) {
+            const [meta, base64Data] = base64DataUrl.split(',');
+            const mimeType = (meta.match(/data:(.*);base64/) || [])[1] || 'image/jpeg';
+            const prompt = `อ่านข้อมูลจากสลิปโอนเงินนี้ แล้วตอบกลับเป็น JSON เท่านั้น:
+- senderName: ชื่อผู้โอน (ตัดคำนำหน้าเช่น นาย/นาง/นางสาว ออกได้ หรือใช้ชื่อตามสลิป ถ้าไม่พบให้เป็น "ไม่ระบุชื่อ")
+- amount: จำนวนเงินที่โอนเป็นตัวเลขทศนิยม (เช่น 500.00)
+- dateTime: วันและเวลาในสลิปในรูปแบบ ISO 8601 (YYYY-MM-DDTHH:mm:00) โดยแปลงปี พ.ศ. เป็น ค.ศ. ให้ถูกต้อง ถ้าไม่พบให้ใช้ค่าว่าง ""`;
+
+            const payload = {
+                contents: [{
+                    role: 'user',
+                    parts: [
+                        { text: prompt },
+                        { inlineData: { mimeType, data: base64Data } }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            senderName: { type: 'STRING' },
+                            amount: { type: 'NUMBER' },
+                            dateTime: { type: 'STRING' }
+                        },
+                        required: ['senderName', 'amount']
+                    }
+                }
+            };
+
+            const apiKey = '';
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let lastError;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error('Empty AI response');
+                    return JSON.parse(text);
+                } catch (err) {
+                    lastError = err;
+                    await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+                }
+            }
+            throw lastError;
+        }
+
+        // จัดการปุ่มอัปโหลดสลิปเพื่อบันทึก Auto ทันที
+        document.getElementById('auto-slip-input').addEventListener('change', async function(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+
+            const statusBadge = document.getElementById('ai-scan-status');
+            statusBadge.classList.remove('hidden');
+            statusBadge.classList.add('inline-flex');
+
+            try {
+                const compressedDataUrl = await compressImage(file);
+                const extracted = await readSlipWithAI(compressedDataUrl);
+
+                const senderName = (extracted.senderName || 'ไม่ระบุชื่อ').trim();
+                const amount = parseFloat(extracted.amount);
+                if (isNaN(amount) || amount <= 0) {
+                    throw new Error('ไม่พบจำนวนเงินที่ถูกต้องในสลิป');
+                }
+
+                let txDate = new Date().toISOString();
+                if (extracted.dateTime) {
+                    const parsedDate = new Date(extracted.dateTime);
+                    if (!isNaN(parsedDate.getTime())) {
+                        txDate = parsedDate.toISOString();
+                    }
+                }
+
+                // ค้นหาลูกค้าที่มีชื่อตรงกัน หรือสร้างรายชื่อใหม่ให้อัตโนมัติ
+                let customer = customers.find(c => c.name.trim().toLowerCase() === senderName.toLowerCase());
+                let isNewCustomer = false;
+                if (!customer) {
+                    customer = {
+                        id: generateId('c'),
+                        name: senderName,
+                        transactions: []
+                    };
+                    customers.unshift(customer);
+                    isNewCustomer = true;
+                }
+
+                customer.transactions.unshift({
+                    id: generateId('tx'),
+                    amount: amount,
+                    date: txDate,
+                    slip: compressedDataUrl
+                });
+
+                saveData();
+                renderAll();
+                document.getElementById('select-customer').value = customer.id;
+                showToast(`บันทึก Auto สำเร็จ! ${isNewCustomer ? 'เพิ่มลูกค้าใหม่' : 'อัปเดต'} "${customer.name}" ฿${formatMoney(amount)}`);
+            } catch (err) {
+                console.error(err);
+                showToast('อ่านสลิปไม่สำเร็จ กรุณาลองรูปที่ชัดขึ้นหรือกรอกเองครับ', 'error');
+            } finally {
+                statusBadge.classList.add('hidden');
+                statusBadge.classList.remove('inline-flex');
+                e.target.value = '';
+            }
+        });
+
+        document.getElementById('search-input').addEventListener('input', renderTable);
+
+        // --- Modal & Editing Logic (ข้อ 4: แก้ไขข้อมูลที่ผิด) ---
+        function openCustomerModal(customerId) {
+            activeCustomerId = customerId;
+            editingTxId = null;
+            cancelEditName();
+            renderModalTransactions();
+            const modal = document.getElementById('history-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('history-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeCustomerId = null;
+            editingTxId = null;
+        }
+
+        function renderModalTransactions() {
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (!customer) return closeModal();
+
+            document.getElementById('modal-customer-name').textContent = customer.name;
+            document.getElementById('modal-customer-total').textContent = formatMoney(getCustomerTotal(customer));
+
+            const listEl = document.getElementById('modal-transactions-list');
+            listEl.innerHTML = '';
+
+            if (customer.transactions.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 text-sm">
+                        <i class="fa-regular fa-clock text-2xl mb-2 block"></i>
+                        ยังไม่มีประวัติการบันทึกจำนวนเงิน
+                    </div>
+                `;
+                return;
+            }
+
+            customer.transactions.forEach(tx => {
+                const item = document.createElement('div');
+                item.className = 'p-3.5 rounded-xl border border-sky-400/20 bg-slate-900/60 flex items-center justify-between gap-3';
+
+                if (editingTxId === tx.id) {
+                    // Edit Mode UI (แก้ไขทั้งจำนวนเงินและวันเวลาสลิปได้)
+                    item.className = 'p-3 rounded-xl border-2 border-sky-400 bg-sky-500/15 space-y-2';
+                    item.innerHTML = `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input type="number" id="edit-tx-input-${tx.id}" step="0.01" min="0.01" value="${tx.amount}" 
+                                class="w-full px-3 py-1.5 rounded-lg border border-sky-400/40 text-sm font-bold text-white bg-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400">
+                            <input type="datetime-local" id="edit-tx-date-${tx.id}" value="${toDateTimeLocalValue(tx.date)}"
+                                class="w-full px-2.5 py-1.5 rounded-lg border border-sky-400/40 text-xs text-white bg-slate-900 [color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button onclick="saveTransactionEdit('${tx.id}')" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition">
+                                บันทึก
+                            </button>
+                            <button onclick="cancelTransactionEdit()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-medium hover:bg-slate-700 transition">
+                                ยกเลิก
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    // View Mode UI
+                    const slipButton = tx.slip
+                        ? `<button onclick="openSlipViewer('${customer.id}', '${tx.id}')" 
+                                class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/30 hover:bg-cyan-500/30 text-cyan-200 text-xs font-semibold transition flex items-center gap-1" title="ดูรูปสลิป">
+                                <i class="fa-regular fa-image"></i> ดูสลิป
+                           </button>`
+                        : '';
+                    item.innerHTML = `
+                        <div>
+                            <div class="font-bold text-white text-base">฿${formatMoney(tx.amount)}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>${formatDate(tx.date)}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                            ${slipButton}
+                            <button onclick="startTransactionEdit('${tx.id}')" 
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-sky-400/20 hover:border-sky-400/50 hover:text-sky-300 text-slate-200 text-xs font-medium transition" title="แก้ไขจำนวนเงิน/เวลา">
+                                <i class="fa-solid fa-pen"></i> แก้ไข
+                            </button>
+                            <button onclick="confirmDeleteTransaction('${tx.id}')" 
+                                class="w-8 h-8 rounded-lg bg-slate-800 border border-rose-400/20 hover:border-rose-400 hover:bg-rose-500/20 hover:text-rose-300 text-slate-400 text-xs flex items-center justify-center transition" title="ลบรายการนี้">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+                listEl.appendChild(item);
+            });
+        }
+
+        function openSlipViewer(customerId, txId) {
+            const customer = customers.find(c => c.id === customerId);
+            if (!customer) return;
+            const tx = customer.transactions.find(t => t.id === txId);
+            if (!tx || !tx.slip) return;
+            document.getElementById('slip-viewer-img').src = tx.slip;
+            const modal = document.getElementById('slip-viewer-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSlipViewer() {
+            const modal = document.getElementById('slip-viewer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Edit Transaction Amount
+        function startTransactionEdit(txId) {
+            editingTxId = txId;
+            renderModalTransactions();
+            setTimeout(() => {
+                const inp = document.getElementById(`edit-tx-input-${txId}`);
+                if (inp) { inp.focus(); inp.select(); }
+            }, 50);
+        }
+
+        function cancelTransactionEdit() {
+            editingTxId = null;
+            renderModalTransactions();
+        }
+
+        function saveTransactionEdit(txId) {
+            const inp = document.getElementById(`edit-tx-input-${txId}`);
+            const dateInp = document.getElementById(`edit-tx-date-${txId}`);
+            const newAmount = parseFloat(inp.value);
+
+            if (isNaN(newAmount) || newAmount <= 0) {
+                showToast('กรุณากรอกตัวเลขที่มากกว่า 0', 'error');
+                return;
+            }
+
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (!customer) return;
+
+            const tx = customer.transactions.find(t => t.id === txId);
+            if (tx) {
+                tx.amount = newAmount;
+                if (dateInp && dateInp.value) {
+                    tx.date = new Date(dateInp.value).toISOString();
+                }
+                saveData();
+                editingTxId = null;
+                renderAll();
+                showToast('แก้ไขข้อมูลเรียบร้อยแล้ว');
+            }
+        }
+
+        // Edit Customer Name
+        function openEditNamePrompt() {
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (!customer) return;
+            document.getElementById('edit-name-input').value = customer.name;
+            document.getElementById('edit-name-box').classList.remove('hidden');
+            document.getElementById('edit-name-input').focus();
+        }
+
+        function cancelEditName() {
+            document.getElementById('edit-name-box').classList.add('hidden');
+        }
+
+        function saveCustomerName() {
+            const newName = document.getElementById('edit-name-input').value.trim();
+            if (!newName) return;
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (customer) {
+                customer.name = newName;
+                saveData();
+                cancelEditName();
+                renderAll();
+                showToast('แก้ไขชื่อลูกค้าเรียบร้อยแล้ว');
+            }
+        }
+
+        // Custom Confirm Modal Logic
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        // Delete Transaction
+        function confirmDeleteTransaction(txId) {
+            showConfirm(
+                'ลบรายการนี้?',
+                'ต้องการลบรายการจำนวนเงินนี้ออกจากยอดสะสมใช่หรือไม่',
+                () => {
+                    const customer = customers.find(c => c.id === activeCustomerId);
+                    if (!customer) return;
+                    customer.transactions = customer.transactions.filter(t => t.id !== txId);
+                    saveData();
+                    renderAll();
+                    showToast('ลบรายการเงินเรียบร้อยแล้ว');
+                }
+            );
+        }
+
+        // Delete Customer
+        function confirmDeleteCustomerById(customerId) {
+            const customer = customers.find(c => c.id === customerId);
+            if (!customer) return;
+            showConfirm(
+                `ลบ "${customer.name}"?`,
+                'รายชื่อและประวัติยอดเงินทั้งหมดของลูกค้าคนนี้จะถูกลบออก',
+                () => {
+                    customers = customers.filter(c => c.id !== customerId);
+                    saveData();
+                    if (activeCustomerId === customerId) closeModal();
+                    renderAll();
+                    showToast('ลบรายชื่อลูกค้าเรียบร้อยแล้ว');
+                }
+            );
+        }
+
+        function deleteCurrentCustomer() {
+            if (activeCustomerId) {
+                confirmDeleteCustomerById(activeCustomerId);
+            }
+        }
+
+        // Close modals on backdrop click
+        document.getElementById('history-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            const dtInput = document.getElementById('tx-datetime');
+            if (dtInput) dtInput.value = toDateTimeLocalValue();
+            renderAll();
+
+            // ลงทะเบียน Service Worker สำหรับ PWA
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.warn('Service Worker registration failed:', err);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
